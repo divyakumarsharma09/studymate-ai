@@ -1,0 +1,18 @@
+{
+  "filename": "Agile_Methodology_10_Page_Guide.pdf",
+  "questions": [
+    {"question": "What is an iteration?", "expected_page": 2, "keywords": ["cycle", "repeated"]},
+    {"question": "When might Agile not be the best choice for a project?", "expected_page": 3, "keywords": ["fixed requirements", "approval", "regulatory"]},
+    {"question": "In which year was the Agile Manifesto published?", "expected_page": 4, "keywords": ["2001"]},
+    {"question": "What is the responsibility of the Product Owner?", "expected_page": 6, "keywords": ["value", "backlog"]},
+    {"question": "What is the purpose of the Daily Scrum?", "expected_page": 7, "keywords": ["sprint goal", "progress"]},
+    {"question": "What is the Definition of Done?", "expected_page": 8, "keywords": ["quality"]},
+    {"question": "What are common challenges of Agile?", "expected_page": 9, "keywords": ["priorities", "communication", "availability"]},
+    {"question": "What did the college team build in Sprint 1 of the library app?", "expected_page": 10, "keywords": ["search"]}
+  ],
+  "out_of_scope": [
+    "What is the capital of France?",
+    "What is a work-in-progress limit in Kanban?",
+    "How are story points calculated?"
+  ]
+}
