@@ -1,126 +1,99 @@
 # StudyMate AI
 
-An AI study assistant for students, built with FastAPI, Streamlit and the Gemini API. It chats and remembers the conversation, answers questions from uploaded PDFs (RAG), summarizes text, creates revision notes and exam questions, and runs interactive multiple-choice quizzes.
-
-## Status
-
-- Milestone 1: project setup and FastAPI backend (done)
-- Milestone 2: Gemini chatbot with a `/chat` endpoint (done)
-- Milestone 3: conversation memory with SQLite and multiple chats (done)
-- Milestone 4: PDF assistant with RAG (done)
-- Milestone 5: summarizer, study assistant and quiz (done)
-- Milestone 6: Streamlit chat interface (done)
-- Next: testing and evaluation, then deployment
+An AI study assistant for students, built with FastAPI, Streamlit and the Gemini API.
 
 ## Features
 
-- Chat with an AI model, with memory: every message is saved in SQLite and the history is sent to the model with each question
-- Multiple conversations that can be listed and reopened
-- Upload a PDF and ask questions about it (RAG with Gemini embeddings and ChromaDB)
-- Answers use only the uploaded document and say so when the answer is not in it
-- Summaries in three lengths from pasted text or a PDF
-- Study modes: simple explanation, revision notes, short and long exam questions
-- Multiple-choice quiz returned as validated JSON, with shuffled options, automatic checking and a score
-- Streamlit interface with Chat, PDF assistant and Study tools pages
+- Chat with memory: conversations are saved in SQLite and can be reopened
+- PDF question answering (RAG) with page numbers, and a refusal when the answer is not in the document
+- Summaries in three lengths
+- Study modes: explanation, revision notes, short and long exam questions
+- Interactive multiple-choice quiz with scoring
+- Code assistant: explain code, find bugs, write examples, answer programming questions
+- Image assistant: describe images, explain diagrams, read text, answer questions
 
 ## Tech stack
 
-- Python 3.12
-- FastAPI and Uvicorn (backend API)
-- Streamlit (interface)
-- Google Gemini API through the `google-genai` library (chat, study tools, embeddings)
-- ChromaDB (vector database) and PyMuPDF (PDF text extraction)
-- SQLite (conversations, built into Python)
-- Pydantic (input and output validation)
+Python 3.12, FastAPI, Streamlit, Google Gemini API, ChromaDB, PyMuPDF, SQLite, Pydantic, pytest
 
 ## How it works
 
 ```
-Streamlit interface  ->  FastAPI backend  ->  Gemini API
-                                         ->  SQLite (conversations)
-                                         ->  ChromaDB (PDF chunks and embeddings)
+Streamlit  ->  FastAPI  ->  Gemini API
+                       ->  SQLite (conversations)
+                       ->  ChromaDB (PDF chunks and embeddings)
 ```
 
-**Chat memory:** the model is stateless. On every `/chat` request the backend saves the user's message, loads the full history of that conversation from SQLite, sends it to the model, and saves the reply.
-
-**PDF question answering (RAG):** PDF text is extracted page by page, split into overlapping chunks, embedded with Gemini, and stored in ChromaDB with the page number. For a question, the 4 most similar chunks are retrieved and put into a prompt that tells the model to answer only from them.
-
-**Quiz:** the model is asked to return JSON in a fixed shape. The backend validates it with Pydantic, retries once if it is invalid, and shuffles the options.
+For PDF questions, the text is split into overlapping chunks and embedded. The 4 most similar chunks are sent to the model, which is told to answer only from them.
 
 ## Project structure
 
 ```
 studymate-ai/
-├── backend/
-│   ├── main.py                 # FastAPI app and endpoints
-│   ├── db/
-│   │   └── database.py         # SQLite connection and tables
-│   ├── rag/
-│   │   ├── pdf_reader.py       # extracts text per page
-│   │   ├── chunker.py          # splits text into overlapping chunks
-│   │   ├── embedder.py         # creates embeddings with Gemini
-│   │   ├── vector_store.py     # stores and searches chunks in ChromaDB
-│   │   └── qa.py               # builds the prompt and answers from a PDF
-│   ├── routes/
-│   │   └── study_routes.py     # /study and /quiz endpoints
-│   └── services/
-│       ├── llm_client.py       # talks to the Gemini model
-│       ├── memory.py           # saves and loads conversations
-│       ├── study.py            # summary and study prompts
-│       └── quiz.py             # quiz generation and validation
-├── frontend/
-│   ├── app.py                  # page navigation
-│   ├── api_client.py           # calls the backend
-│   ├── chat_view.py            # chat page
-│   ├── pdf_view.py             # PDF assistant page
-│   └── study_view.py           # summary, study modes and quiz
-├── requirements.txt
-├── .gitignore
-└── README.md
+├── backend/       # API, routes, services, RAG, database
+├── frontend/      # Streamlit pages
+├── tests/         # automatic tests
+├── evaluation/    # PDF assistant evaluation
+├── pytest.ini
+└── requirements.txt
 ```
 
 ## API endpoints
 
-| Method | Endpoint | What it does |
+| Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/` | Health check |
-| POST | `/chat` | Send a message. Include `conversation_id` to continue a chat |
-| GET | `/conversations` | List saved chats |
-| GET | `/conversations/{conversation_id}` | Get all messages of one chat |
-| POST | `/upload-pdf` | Upload a PDF. Returns a `doc_id` |
-| GET | `/documents` | List uploaded PDFs |
-| POST | `/ask-pdf` | Ask a question about a PDF using its `doc_id` |
-| POST | `/summarize` | Summarize text or a PDF (short, medium or detailed) |
-| POST | `/study` | Explain, revision notes, short or long questions from a topic, text or PDF |
-| POST | `/quiz` | Generate a multiple-choice quiz from a topic, text or PDF |
+| POST | `/chat` | Chat with memory |
+| GET | `/conversations` | List chats |
+| GET | `/conversations/{conversation_id}` | Open one chat |
+| POST | `/upload-pdf` | Upload a PDF |
+| GET | `/documents` | List PDFs |
+| POST | `/ask-pdf` | Ask about a PDF |
+| POST | `/summarize` | Summarize text or a PDF |
+| POST | `/study` | Study modes |
+| POST | `/quiz` | Generate a quiz |
+| POST | `/code` | Code assistant |
+| POST | `/image` | Image assistant |
 
 ## How to run
 
-1. Create a virtual environment: `python -m venv venv`
-2. Activate it (Windows): `venv\Scripts\activate`
-3. Install libraries: `pip install -r requirements.txt`
-4. Create a `.env` file in the project folder with your own values:
+1. `python -m venv venv`
+2. `venv\Scripts\activate` (Windows)
+3. `pip install -r requirements.txt`
+4. Create a `.env` file:
    ```
    GEMINI_API_KEY=your-key-here
    GEMINI_MODEL=your-model-id-here
    GEMINI_EMBED_MODEL=gemini-embedding-001
    ```
-   Get a free key in Google AI Studio and check the current model IDs in the Gemini API docs.
-5. Start the backend in one terminal: `uvicorn backend.main:app --reload`
-6. Start the interface in a second terminal: `streamlit run frontend/app.py`
-7. Open `http://localhost:8501`. The API docs are at `http://127.0.0.1:8000/docs`.
+5. Terminal 1: `uvicorn backend.main:app --reload`
+6. Terminal 2: `streamlit run frontend/app.py`
+7. Open `http://localhost:8501`
+
+## Testing and evaluation
+
+- 20 automatic tests pass (`python -m pytest -v`)
+- PDF assistant evaluation on a 10-page Agile guide:
+
+| Measure | Result |
+|---|---|
+| Expected page retrieved | 8/8 |
+| Answers with an expected keyword | 8/8 |
+| Correct refusals | 3/3 |
+| Average time per question | 2.1 s |
+
+This is a small test on one document, so it does not guarantee the same accuracy on other PDFs.
 
 ## Limitations
 
-- No user accounts: anyone who can reach the server can read every chat and document
-- Scanned PDFs (images only) are not supported yet
-- Very long conversations are not trimmed yet, so they may exceed the model's input limit
-- AI-generated answers, questions and quiz answers can contain mistakes and should be checked
-- PDF and chat text is sent to Google, so do not use private documents on the free tier
+- No user accounts, so it is not ready for public deployment
+- Scanned PDFs are not supported
+- Long chat histories are not trimmed
+- AI answers can be wrong and should be checked
+- Text and images are sent to Google, so do not upload private data
 - Free-tier API limits apply
 
 ## Roadmap
 
-- Testing and evaluation (accuracy, hallucination, retrieval quality, response time)
-- Deployment
-- Image understanding, web search and voice input
+- Access code and rate limits, then deployment
+- Web search and voice input
